@@ -5,7 +5,7 @@
 # smart**Park**
 
 **Encuentra lugar sin dar vueltas.**
-App Android para ver los cajones libres de un estacionamiento, estacionarte, llevar la cuenta de tu tiempo y saber cuánto vas a pagar.
+App Android para estacionamientos privados (universidades, empresas) que muestra en tiempo real qué cajones están libres, según sensores de peso con ESP32 y, después, una cámara con IA.
 
 <br />
 
@@ -33,7 +33,7 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 
 <img src="docs/screenshots/login.png" alt="Inicio de sesión" width="200" />&nbsp;&nbsp;
 <img src="docs/screenshots/lugares.png" alt="Lugares por sector" width="200" />&nbsp;&nbsp;
-<img src="docs/screenshots/estancia.png" alt="Estancia en curso" width="200" />
+<img src="docs/screenshots/panel.png" alt="Panel del estacionamiento" width="200" />
 
 </div>
 
@@ -45,7 +45,7 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 - [Capturas](#-capturas)
 - [Funciones](#-funciones)
 - [Estados de un cajón](#-estados-de-un-cajón)
-- [Tarifa](#-tarifa)
+- [Sensores (ESP32)](#-sensores-esp32)
 - [Diseño](#-diseño)
 - [Tecnologías](#️-tecnologías)
 - [Cómo funciona](#-cómo-funciona)
@@ -59,7 +59,7 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 
 ## 🚗 ¿Qué es SmartPark?
 
-**SmartPark** muestra el estacionamiento como un mapa de cajones dividido en sectores. De un vistazo sabes cuántos lugares quedan libres y dónde están. Eliges un cajón, te estacionas y la app lleva la cuenta de tu tiempo y de lo que vas a pagar. Para la empresa hay un panel con la ocupación, los cobros del día y los sensores que no responden.
+**SmartPark** es para estacionamientos **privados** de un establecimiento (una universidad, una empresa). Cada cajón tiene un sensor de peso (hoy, una maqueta con 6 piezos y un ESP32) y, más adelante, una cámara con IA vigila el estacionamiento. La app junta esas señales y muestra el mapa de cajones en vivo: de un vistazo sabes cuántos lugares quedan libres y dónde están. Para el establecimiento hay un panel con la ocupación, la rotación del día y los sensores que no responden. No hay cobros.
 
 > 🎯 **Objetivo:** reducir el tiempo que se pierde buscando dónde estacionarse.
 
@@ -69,15 +69,12 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 
 <div align="center">
 
-| 🔐 Inicio de sesión | 🅿️ Lugares | ⏱️ Estancia |
-|:-:|:-:|:-:|
-| <img src="docs/screenshots/login.png" alt="Inicio de sesión" width="240" /> | <img src="docs/screenshots/lugares.png" alt="Lugares por sector" width="240" /> | <img src="docs/screenshots/estancia-vacia.png" alt="Estancia sin estacionarse" width="240" /> |
-| Correo y contraseña con Firebase, con botón para ver la contraseña. | Sectores con lugares libres, mapa de cajones y leyenda de colores. | Antes de estacionarte: la mascota te invita a buscar lugar. |
+| 🔐 Inicio de sesión | 🅿️ Lugares | 📊 Panel | 👤 Cuenta |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/login.png" alt="Inicio de sesión" width="180" /> | <img src="docs/screenshots/lugares.png" alt="Lugares por sector" width="180" /> | <img src="docs/screenshots/panel.png" alt="Panel del estacionamiento" width="180" /> | <img src="docs/screenshots/cuenta.png" alt="Mi cuenta" width="180" /> |
+| Correo y contraseña con Firebase. | Mapa de cajones en vivo y leyenda de colores. | Ocupación, rotación y estado de la detección. | Tus datos y el establecimiento. |
 
-| 🚙 Estancia en curso | 📊 Panel de empresa | 👤 Cuenta |
-|:-:|:-:|:-:|
-| <img src="docs/screenshots/estancia.png" alt="Estancia en curso" width="240" /> | <img src="docs/screenshots/panel.png" alt="Panel de empresa" width="240" /> | <img src="docs/screenshots/cuenta.png" alt="Mi cuenta" width="240" /> |
-| Cronómetro en vivo, costo acumulado y tiempo libre restante. | Ocupación, tiempo promedio, cobros y sensores sin señal. | Tus datos, la tarifa vigente y cerrar sesión. |
+> Las capturas son de la versión anterior; falta actualizarlas con la pestaña **Sensores**.
 
 </div>
 
@@ -90,21 +87,27 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 | | Función | Detalle |
 |:-:|---|---|
 | 🔐 | **Cuenta propia** | Registro e inicio de sesión con correo y contraseña (Firebase). Mensajes de error claros y en español. |
-| 🗺️ | **Lugares por sector** | 30 cajones en los sectores A, B y C. Cada botón dice cuántos libres tiene (`A · 4`, `B · 7`…) y la app abre en el que tiene más. |
-| 📊 | **Disponibilidad al instante** | Tarjeta con "7 de 10 libres", una barra de ocupación y el total de libres en todo el estacionamiento. |
-| 📋 | **Detalle del cajón** | Al tocar un cajón sube una hoja con su número, sector, estado, tiempo y costo, y el botón **"Estacionarme aquí"**. |
-| ⏱️ | **Tu estancia** | Cronómetro `00:00:00`, lo que llevas a pagar y cuánto tiempo gratis te queda. Un aviso en *Lugares* te recuerda dónde estás. |
-| 🧾 | **Resumen al salir** | Al tocar **"Salir del cajón"** ves cuánto tiempo estuviste y el total a pagar. |
+| 🗺️ | **Mapa en vivo** | Los cajones cambian de color solos cuando un sensor detecta un auto. Un indicador dice si la app está *En vivo*, en *Simulación* o *Sin conexión*. |
+| 📊 | **Disponibilidad al instante** | Tarjeta con "4 de 6 libres", barra de ocupación y total de libres. |
+| 📋 | **Detalle del cajón** | Desde qué hora está ocupado, cuánto tiempo lleva, qué lo detectó (sensor de peso o cámara) y la lectura del piezo. |
 
-### Para la empresa
+### Para el establecimiento
 
 | | Función | Detalle |
 |:-:|---|---|
-| 📈 | **Ocupación general** | Porcentaje de ocupación con ocupados, libres y total de cajones. |
-| 🕐 | **Tiempo promedio** | Cuánto tiempo llevan, en promedio, los autos estacionados. |
-| 💵 | **Cobros** | Lo cobrado en el día (con número de salidas) y lo que falta por cobrar a quienes ya excedieron el tiempo libre. |
-| 📡 | **Sensores sin señal** | Cuántos cajones no reportan su estado, para revisarlos. |
-| 🏢 | **Por área** | Lugares libres de cada sector con su barra de ocupación. |
+| 📈 | **Ocupación ahora** | Porcentaje de ocupación con ocupados, libres y total de cajones. |
+| 🚗 | **Rotación del día** | Autos dentro, llegadas y salidas de hoy y estancia promedio. |
+| 📡 | **Detección** | Estado de cada fuente (ESP32 con piezos, cámara IA) y cajones sin señal. |
+| 🕑 | **Actividad reciente** | "Se ocupó A-03 · 14:05", "Se liberó A-02 · 14:10"… |
+
+### Sensores
+
+| | Función | Detalle |
+|:-:|---|---|
+| 🔌 | **Conectar el ESP32** | Pega la IP y la app le pregunta cada segundo. Ver [`hardware/`](hardware/README.md). |
+| 🎥 | **Cámara con IA** | Segunda fuente opcional con el mismo formato JSON; se combina con los piezos. |
+| 📶 | **Lecturas en vivo** | Barra con la lectura cruda de cada piezo para calibrar el umbral. |
+| ✋ | **Modo simulación** | Para probar sin la maqueta: tocas un cajón y simulas que llega o se va un auto. |
 
 ### En toda la app
 
@@ -114,7 +117,7 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 | 🌗 | **Modo claro y oscuro** | Sigue el tema del teléfono. |
 | 🚙 | **Mascota y animaciones** | Carritos con cara, carros que entran al cajón y transiciones cortas sin rebote. |
 | ⌨️ | **Teclado sin estorbar** | En Android la pantalla se desplaza al campo activo para que el teclado no lo tape. |
-| 💾 | **Guarda todo** | Cajones, tu estancia y el historial de cobros se conservan aunque cierres la app. |
+| 💾 | **Guarda todo** | Estado de los cajones, configuración de sensores y la actividad se conservan aunque cierres la app. |
 
 ---
 
@@ -123,26 +126,25 @@ App Android para ver los cajones libres de un estacionamiento, estacionarte, lle
 | Color | Estado | Qué significa |
 |:-:|---|---|
 | ![](https://img.shields.io/badge/-%20%20%20%20-2ED47A?style=flat-square) | **Libre** | Puedes estacionarte. |
-| ![](https://img.shields.io/badge/-%20%20%20%20-D13A45?style=flat-square) | **Ocupado** | Hay un auto; muestra cuánto tiempo lleva. |
-| ![](https://img.shields.io/badge/-%20%20%20%20-4FC6EA?style=flat-square) | **Reservado** | Para personas con discapacidad (♿) o preferente (⭐). |
-| ![](https://img.shields.io/badge/-%20%20%20%20-FF8A1F?style=flat-square) | **Tiempo excedido** | Lleva más de 2 h: ya genera cobro. |
-| ![](https://img.shields.io/badge/-%20%20%20%20-77859F?style=flat-square) | **Sin señal** | El sensor del cajón no responde (se dibuja con borde punteado). |
+| ![](https://img.shields.io/badge/-%20%20%20%20-D13A45?style=flat-square) | **Ocupado** | Un sensor (o la cámara) detecta un auto; muestra desde cuándo. |
+| ![](https://img.shields.io/badge/-%20%20%20%20-4FC6EA?style=flat-square) | **Reservado** | Libre, pero para personas con discapacidad (♿) o preferente (⭐). |
+| ![](https://img.shields.io/badge/-%20%20%20%20-77859F?style=flat-square) | **Sin señal** | Ninguna fuente reporta el cajón: ESP32 apagado o piezo sin conectar (borde punteado). |
 
 ---
 
-## 💵 Tarifa
+## 🔌 Sensores (ESP32)
 
-**Las primeras 2 horas son gratis.** Después se cobran **$15.00 MXN por hora o fracción**.
+```
+ piezo 1..6 ──► ESP32 ──Wi-Fi──► GET /api/cajones ◄── app (cada 1 s)
+ cámara IA ─────────────────────► GET /api/cajones ◄──┘  (opcional)
+```
 
-| Tiempo estacionado | Pagas |
-|---|---:|
-| 45 min | $0.00 MXN |
-| 2 h | $0.00 MXN |
-| 2 h 10 min | $15.00 MXN |
-| 3 h 30 min | $30.00 MXN |
-| 5 h | $45.00 MXN |
+1. Carga [`hardware/esp32-piezos/esp32-piezos.ino`](hardware/esp32-piezos/esp32-piezos.ino) con el nombre y contraseña de tu Wi-Fi.
+2. Copia la IP que aparece en el Monitor Serie (115200).
+3. En la app: **Sensores → Dispositivos**, pega la IP y toca **Guardar y conectar**.
 
-> La tarifa vive en [`src/lib/pricing.ts`](src/lib/pricing.ts) por si hay que ajustarla.
+¿Aún sin piezos cableados? Escribe `1`…`6` en el Monitor Serie para simular que llega/sale un auto.
+El plano (qué piezo va a qué cajón) está en [`src/constants/parking-layout.ts`](src/constants/parking-layout.ts). Todo el detalle de cableado y del formato JSON está en [`hardware/README.md`](hardware/README.md).
 
 ---
 
@@ -197,11 +199,11 @@ flowchart LR
     B -- No --> C[🔐 Login / Registro]
     C -->|Firebase Auth| B
     B -- Sí --> D[🅿️ Lugares por sector]
+    S[🔌 ESP32 + piezos] -->|JSON cada 1 s| D
+    K[🎥 Cámara IA] -.->|mismo JSON| D
     D -->|Tocar cajón| E[📋 Detalle del cajón]
-    E -->|Estacionarme aquí| F[⏱️ Estancia en curso]
-    F -->|Salir del cajón| G[🧾 Resumen y cobro]
-    G --> H[(💾 Guardado local)]
-    H --> I[📊 Panel de empresa]
+    D --> H[(💾 Guardado local)]
+    H --> I[📊 Panel del establecimiento]
     D --> J[👤 Cuenta]
     J -->|Cerrar sesión| C
 ```
@@ -276,6 +278,7 @@ Al terminar, EAS te da un enlace y un código QR para descargar el APK directo e
 ```text
 SmartPark/
 ├── assets/images/          # Ícono, splash y favicon de la app
+├── hardware/               # Sketch del ESP32 con piezos y formato JSON
 ├── docs/
 │   ├── brand/              # Logo para el README
 │   └── screenshots/        # Capturas de la app
@@ -283,18 +286,18 @@ SmartPark/
 │   ├── app/                # Pantallas (Expo Router)
 │   │   ├── (tabs)/
 │   │   │   ├── index.tsx   # 🅿️ Lugares por sector
-│   │   │   ├── stay.tsx    # ⏱️ Tu estancia y cobro
-│   │   │   ├── panel.tsx   # 📊 Panel de empresa
+│   │   │   ├── panel.tsx   # 📊 Panel del establecimiento
+│   │   │   ├── sensors.tsx # 🔌 Conexión con ESP32 / cámara
 │   │   │   └── account.tsx # 👤 Mi cuenta
 │   │   ├── login.tsx       # 🔐 Iniciar sesión
 │   │   ├── register.tsx    # ✍️ Crear cuenta
 │   │   └── _layout.tsx     # Fuentes y rutas protegidas
 │   ├── components/         # Mapa, cajón, hoja de detalle, formularios…
-│   │   └── ui/             # Design system: botón, tarjeta, cronómetro, mascota…
-│   ├── constants/          # Sectores, cajones y tema
+│   │   └── ui/             # Design system: botón, tarjeta, indicador en vivo, mascota…
+│   ├── constants/          # Plano (sectores, cajones → piezos) y tema
 │   ├── context/            # Sesión y estado del estacionamiento
 │   ├── hooks/              # Tema, teclado, reloj y animaciones
-│   └── lib/                # Firebase, auth, tarifa y guardado local
+│   └── lib/                # Firebase, auth, lectura de sensores y guardado local
 ├── app.json                # Configuración de Expo
 └── eas.json                # Perfiles de build
 ```
@@ -319,13 +322,12 @@ SmartPark/
 - [x] Mapa de cajones con animaciones
 - [x] Guardar el estado en el teléfono
 - [x] Sectores y niveles
-- [x] Estancia con cronómetro y tarifa
-- [x] Panel de empresa
+- [x] Panel del establecimiento
 - [x] Design system propio
 - [ ] Sincronizar los cajones en la nube para todos los usuarios
+- [x] Integración con sensores de peso (ESP32 + piezos)
+- [ ] Cámara con IA para detectar lugares ocupados
 - [ ] Reservar un lugar
-- [ ] Integración con sensores físicos de ocupación (Arduino)
-- [ ] Pago dentro de la app
 - [ ] Publicar en Google Play
 
 ---

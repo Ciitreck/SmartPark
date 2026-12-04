@@ -18,7 +18,6 @@ export const STATUS_LABEL: Record<SpotStatus, string> = {
   libre: 'Libre',
   ocupado: 'Ocupado',
   reservado: 'Reservado',
-  excedido: 'Tiempo excedido',
   sinSenal: 'Sin señal',
 };
 
@@ -33,8 +32,6 @@ export function spotColors(status: SpotStatus, theme: Palette) {
       return { fill: theme.spotOccupied, on: theme.inkOnDark };
     case 'reservado':
       return { fill: theme.spotReserved, on: theme.inkOnBright };
-    case 'excedido':
-      return { fill: theme.spotOvertime, on: theme.inkOnBright };
     case 'sinSenal':
       return { fill: CLEAR, on: theme.spotOffline };
   }
@@ -46,15 +43,14 @@ type Props = {
   width: number;
   height: number;
   selected: boolean;
-  mine: boolean;
   onPress: () => void;
 };
 
-export default function ParkingSpot({ space, status, width, height, selected, mine, onPress }: Props) {
+export default function ParkingSpot({ space, status, width, height, selected, onPress }: Props) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const { fill, on } = spotColors(status, theme);
-  const hasCar = status === 'ocupado' || status === 'excedido';
+  const hasCar = status === 'ocupado';
 
   // Fundido de color 200 ms
   const fillStyle = useAnimatedStyle(() => ({ backgroundColor: withTiming(fill, { duration: reduceMotion ? 0 : Motion.fade.duration }) }));
@@ -78,7 +74,7 @@ export default function ParkingSpot({ space, status, width, height, selected, mi
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Cajón ${space.id}, ${STATUS_LABEL[status]}${mine ? ', tu lugar' : ''}`}
+      accessibilityLabel={`Cajón ${space.id}, ${STATUS_LABEL[status]}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       onPressIn={() => {
@@ -107,16 +103,10 @@ export default function ParkingSpot({ space, status, width, height, selected, mi
           </Animated.View>
         </View>
 
-        {/* Badge de cobro */}
-        {status === 'excedido' ? (
-          <View style={[styles.badge, { backgroundColor: theme.inkOnBright }]}>
-            <Text style={[styles.badgeText, { color: theme.spotOvertime }]}>$</Text>
-          </View>
-        ) : null}
-        {/* Tu lugar */}
-        {mine ? (
-          <View style={[styles.mine, { backgroundColor: theme.inkOnDark }]}>
-            <Icon name="pin" size={12} color={theme.brand} />
+        {/* Cajón reservado ocupado: conserva su ícono en la esquina */}
+        {hasCar && space.reservedFor ? (
+          <View style={[styles.badge, { backgroundColor: theme.spotReserved }]}>
+            <Icon name={space.reservedFor === 'discapacidad' ? 'accessible' : 'star'} size={11} color={theme.inkOnBright} />
           </View>
         ) : null}
         {/* Seleccionado */}
@@ -137,17 +127,6 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     right: 3,
-    bottom: 3,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { ...Type.caption, fontSize: 11, lineHeight: 14 },
-  mine: {
-    position: 'absolute',
-    left: 3,
     bottom: 3,
     width: 16,
     height: 16,

@@ -1,32 +1,33 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { SPOTS_PER_ROW, type ParkingSpace, type SpotStatus } from '@/constants/parking-layout';
+import type { ParkingSpace, SpotStatus } from '@/constants/parking-layout';
 import { MaxContentWidth, Radius, Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { displayStatus } from '@/lib/pricing';
 
 import { ThemedText } from './themed-text';
 import ParkingSpot, { spotColors, STATUS_LABEL } from './parking-spot';
 
-const GAP = Space[1];
+const GAP = Space[2];
+/** Un cajón nunca crece más que esto, aunque el sector tenga pocas columnas. */
+const MAX_SPOT_WIDTH = 92;
 const PADDING = Space[4];
 
 type Props = {
   spaces: ParkingSpace[];
-  now: number;
+  /** Cajones por fila del sector */
+  columns: number;
   selectedId: string | null;
-  myStayId: string | null;
   onSelect: (id: string) => void;
 };
 
 /** Cuadrícula de un sector, como elegir asiento en el cine: dos filas enfrentadas y un carril. */
-export default function ParkingMap({ spaces, now, selectedId, myStayId, onSelect }: Props) {
+export default function ParkingMap({ spaces, columns, selectedId, onSelect }: Props) {
   const theme = useTheme();
   const { width: screenWidth } = useWindowDimensions();
 
   const mapWidth = Math.min(screenWidth, MaxContentWidth) - Space[6] * 2;
-  const spotWidth = Math.floor((mapWidth - PADDING * 2 - GAP * (SPOTS_PER_ROW - 1)) / SPOTS_PER_ROW);
-  const spotHeight = Math.max(64, Math.round(spotWidth * 1.3));
+  const spotWidth = Math.min(MAX_SPOT_WIDTH, Math.floor((mapWidth - PADDING * 2 - GAP * (columns - 1)) / columns));
+  const spotHeight = Math.max(64, Math.round(spotWidth * 1.35));
 
   const rows = ([1, 2] as const).map((row) =>
     spaces.filter((s) => s.row === row).sort((a, b) => a.position - b.position)
@@ -38,11 +39,10 @@ export default function ParkingMap({ spaces, now, selectedId, myStayId, onSelect
         <ParkingSpot
           key={space.id}
           space={space}
-          status={displayStatus(space, now)}
+          status={space.status}
           width={spotWidth}
           height={spotHeight}
           selected={selectedId === space.id}
-          mine={myStayId === space.id}
           onPress={() => onSelect(space.id)}
         />
       ))}
@@ -72,7 +72,7 @@ function Lane({ color }: { color: string }) {
   );
 }
 
-const LEGEND: SpotStatus[] = ['libre', 'ocupado', 'reservado', 'excedido', 'sinSenal'];
+const LEGEND: SpotStatus[] = ['libre', 'ocupado', 'reservado', 'sinSenal'];
 
 function Legend() {
   const theme = useTheme();

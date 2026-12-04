@@ -6,10 +6,10 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Wordmark } from '@/components/ui/wordmark';
+import { FACILITY, SPOTS } from '@/constants/parking-layout';
 import { Space, Type } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDuration, formatMoney, FREE_TIME_MS, PRICE_PER_HOUR } from '@/lib/pricing';
 
 export default function AccountScreen() {
   const theme = useTheme();
@@ -33,12 +33,20 @@ export default function AccountScreen() {
 
       <Card>
         <View style={styles.row}>
-          <Icon name="cash" size={20} color={theme.accent} />
-          <ThemedText variant="subtitle">Tarifa</ThemedText>
+          <Icon name="building" size={20} color={theme.accent} />
+          <View style={styles.flex}>
+            <ThemedText variant="subtitle">{FACILITY.name}</ThemedText>
+            <ThemedText variant="caption" color="inkMuted">
+              {FACILITY.kind} · {SPOTS.length} cajones con sensor
+            </ThemedText>
+          </View>
         </View>
-        <ThemedText color="inkMuted">
-          Las primeras {formatDuration(FREE_TIME_MS)} son gratis. Después, {formatMoney(PRICE_PER_HOUR)} por hora o fracción.
-        </ThemedText>
+        <View style={styles.row}>
+          <Icon name="lock" size={20} color={theme.inkMuted} />
+          <ThemedText color="inkMuted" style={styles.flex}>
+            {FACILITY.access}
+          </ThemedText>
+        </View>
       </Card>
 
       <Button title="Cerrar sesión" variant="danger" icon="logout" onPress={signOut} />
@@ -57,6 +65,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: Space[4] },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Space[2] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Space[3] },
   footer: { alignItems: 'center', gap: Space[1], marginTop: Space[4] },
 });
