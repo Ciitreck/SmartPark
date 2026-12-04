@@ -9,20 +9,20 @@ import { AvailabilityCard } from '@/components/ui/availability-card';
 import { Card } from '@/components/ui/card';
 import { CarMascot } from '@/components/ui/car-mascot';
 import { Icon } from '@/components/ui/icon';
+import { LiveBadge } from '@/components/ui/live-badge';
 import { Screen } from '@/components/ui/screen';
 import { SectorChip } from '@/components/ui/sector-chip';
-import { SECTORS } from '@/constants/parking-layout';
+import { FACILITY, SECTORS } from '@/constants/parking-layout';
 import { Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
 import { useParking } from '@/context/parking';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDuration } from '@/lib/pricing';
 
 export default function PlacesScreen() {
   const theme = useTheme();
   const { user } = useAuth();
-  const { spaces, myStay, parkHere, toggleSpot } = useParking();
+  const { spaces, settings, toggleSpot } = useParking();
   const now = useNow(15_000);
 
   const freeIn = (sectorId: string) => spaces.filter((s) => s.sector === sectorId && s.status === 'libre').length;
@@ -37,32 +37,26 @@ export default function PlacesScreen() {
   const sectorSpaces = spaces.filter((s) => s.sector === sector.id);
   const free = freeIn(sector.id);
   const totalFree = spaces.filter((s) => s.status === 'libre').length;
+  const offline = spaces.filter((s) => s.status === 'sinSenal').length;
   const selected = spaces.find((s) => s.id === selectedId) ?? null;
+  const simulating = settings.mode === 'simulacion';
 
   const title =
-    free > 0
-      ? `¡Hay ${free} ${free === 1 ? 'lugar libre' : 'lugares libres'} en ${sector.name}!`
-      : `${sector.name} está lleno`;
+    offline === spaces.length
+      ? 'Esperando a los sensores…'
+      : free > 0
+        ? `¡Hay ${free} ${free === 1 ? 'lugar libre' : 'lugares libres'} en ${sector.name}!`
+        : `${sector.name} está lleno`;
 
   return (
-    <Screen eyebrow={`Hola, ${user?.name.split(' ')[0] ?? ''}`} title={title}>
-      {myStay ? (
-        <Pressable onPress={() => router.navigate('/stay')} accessibilityRole="button">
-          <View style={[styles.stayBanner, { backgroundColor: theme.brandSoft }]}>
-            <Icon name="pin" size={20} color={theme.accent} />
-            <ThemedText variant="label" style={styles.flex}>
-              Estás en {myStay.spotId} · {formatDuration(now - myStay.since)}
-            </ThemedText>
-            <Icon name="chevronRight" size={20} color={theme.accent} />
-          </View>
-        </Pressable>
+    <Screen eyebrow={`Hola, ${user?.name.split(' ')[0] ?? ''} · ${FACILITY.name}`} title={title} accessory={<LiveBadge />}>
+      {SECTORS.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+          {SECTORS.map((s) => (
+            <SectorChip key={s.id} label={s.id} free={freeIn(s.id)} active={s.id === sector.id} onPress={() => setSectorId(s.id)} />
+          ))}
+        </ScrollView>
       ) : null}
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
-        {SECTORS.map((s) => (
-          <SectorChip key={s.id} label={s.id} free={freeIn(s.id)} active={s.id === sector.id} onPress={() => setSectorId(s.id)} />
-        ))}
-      </ScrollView>
 
       <AvailabilityCard
         title={sector.name}
@@ -71,41 +65,49 @@ export default function PlacesScreen() {
         total={sectorSpaces.length}
       />
 
-      {totalFree === 0 ? (
+      {offline > 0 ? (
+        <Pressable onPress={() => router.navigate('/sensors')} accessibilityRole="button">
+          <View style={[styles.banner, { backgroundColor: theme.surface300 }]}>
+            <Icon name="offline" size={20} color={theme.spotOffline} />
+            <ThemedText variant="label" style={styles.flex}>
+              {offline === spaces.length
+                ? 'Sin datos de los sensores. Revisa la conexión.'
+                : `${offline} ${offline === 1 ? 'cajón sin señal' : 'cajones sin señal'}`}
+            </ThemedText>
+            <Icon name="chevronRight" size={20} color={theme.inkMuted} />
+          </View>
+        </Pressable>
+      ) : null}
+
+      {totalFree === 0 && offline < spaces.length ? (
         <Card style={styles.empty}>
           <CarMascot tone="sky" width={120} sad />
           <ThemedText variant="subtitle" align="center">
             No hay lugares por ahora
           </ThemedText>
           <ThemedText color="inkMuted" align="center">
-            En cuanto se libere uno, lo verás aquí.
+            En cuanto un sensor detecte que se libera uno, lo verás aquí.
           </ThemedText>
         </Card>
       ) : null}
 
-      <ParkingMap
-        spaces={sectorSpaces}
-        now={now}
-        selectedId={selectedId}
-        myStayId={myStay?.spotId ?? null}
-        onSelect={setSelectedId}
-      />
+      <ParkingMap spaces={sectorSpaces} columns={sector.columns} selectedId={selectedId} onSelect={setSelectedId} />
+
+      {simulating ? (
+        <View style={[styles.banner, { backgroundColor: theme.brandSoft }]}>
+          <Icon name="hand" size={20} color={theme.accent} />
+          <ThemedText variant="caption" style={styles.flex}>
+            Modo simulación: toca un cajón para simular que llega o se va un auto. Conecta el ESP32 en la pestaña Sensores.
+          </ThemedText>
+        </View>
+      ) : null}
 
       <SpotSheet
         space={selected}
         now={now}
-        myStayId={myStay?.spotId ?? null}
+        simulating={simulating}
         onClose={() => setSelectedId(null)}
-        onPark={(id) => {
-          parkHere(id);
-          setSelectedId(null);
-          router.navigate('/stay');
-        }}
         onToggle={toggleSpot}
-        onShowStay={() => {
-          setSelectedId(null);
-          router.navigate('/stay');
-        }}
       />
     </Screen>
   );
@@ -114,10 +116,10 @@ export default function PlacesScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   chips: { gap: Space[2] },
-  stayBanner: {
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Space[2],
+    gap: Space[3],
     borderRadius: Radius.md,
     paddingHorizontal: Space[4],
     paddingVertical: Space[3],

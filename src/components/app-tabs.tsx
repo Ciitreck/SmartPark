@@ -22,14 +22,14 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="parkingsign.circle" md="local_parking" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="stay">
-        <NativeTabs.Trigger.Label>Estancia</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="clock" md="schedule" />
-      </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="panel">
         <NativeTabs.Trigger.Label>Panel</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="chart.bar" md="bar_chart" />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="sensors">
+        <NativeTabs.Trigger.Label>Sensores</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="sensor" md="sensors" />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="account">
